@@ -12,6 +12,7 @@ samba client tools (smbclient), cifs-utils (mount.cifs), mount, umount.
 
 Only use this on hosts you own or are explicitly authorized to test.
 """
+import atexit
 import getpass
 import os
 import re
@@ -113,6 +114,11 @@ def cleanup_auth_files() -> None:
     AUTH_FILE = CRED_FILE = None
 
 
+# Safety net: any exit path (typing 'q' at a prompt, sys.exit on a failed
+# mount...) must not leave the credential files behind. Idempotent.
+atexit.register(cleanup_auth_files)
+
+
 def write_auth_files(username: str, password: str, domain: str) -> None:
     """Writes the credentials to two temp files with 0600 permissions,
     then overwrites the in-memory password copy. Unlike a command-line
@@ -171,19 +177,19 @@ def list_shares(ip: str, port: str) -> tuple[list[tuple[str, str, str]], bool]:
     if denied(output):
         return [], True
     # The listing failed for another reason: transport failure (nothing
-    # speaks SMB there), or an SMB service that refused the anonymous
-    # session in a way credentials may not fix (e.g. SMB1-only server).
-    # Print the raw error and let the caller decide - mounting has its
-    # own protocol fallback and its own diagnostics.
+    # speaks SMB there), or an SMB service that reset the anonymous
+    # session (server requiring an account, SMB1-only server...).
+    # Any confirmed SMB status is worth a credentials retry: the mount
+    # has its own protocol fallback and its own diagnostics.
     status = next((w for w in output.split() if w.startswith("NT_STATUS")), "")
     if status and not any(t in status for t in TRANSPORT_STATUS):
         warn(f"The SMB service answered with {status} but the anonymous listing "
-             "failed. Credentials may still work for a direct share name.")
-    else:
-        warn("The share listing failed: "
-             + (proc.stderr.strip() or proc.stdout.strip() or "no answer from the host"))
-        warn("Nothing on this port seems to speak SMB, but you can still try a "
-             "share name by hand (the mount has its own diagnostics).")
+             "failed. Credentials may still work.")
+        return [], True
+    warn("The share listing failed: "
+         + (proc.stderr.strip() or proc.stdout.strip() or "no answer from the host"))
+    warn("Nothing on this port seems to speak SMB, but you can still try a "
+         "share name by hand (the mount has its own diagnostics).")
     return [], False
 
 
@@ -525,22 +531,23 @@ def main() -> None:
     shares, need_auth = list_shares(ip, port)
     use_cred = False
     if need_auth:
-        warn("The listing was refused anonymously: the share probably needs an account.")
+        warn("The anonymous listing failed: the server probably requires an "
+             "account (or dropped the guest session).")
         retry = input(paint("Enter SMB credentials and retry? (y/n) ", 142)).strip().lower()
-        if retry != "y":
-            sys.exit(1)
-        ask_credentials()
-        use_cred = True
-        ok(f"Listing shares on {ip}:{port} with credentials ...")
-        proc = run(["smbclient", "-L", f"//{ip}", "--port", port, "-A", AUTH_FILE, "-g"],
-                   check=False)
-        if proc.returncode != 0:
-            err("Listing still refused with these credentials.")
-            print(proc.stderr.strip() or proc.stdout.strip())
-            cleanup_auth_files()
-            sys.exit(1)
-        shares = parse_shares(proc.stdout)
-    elif not shares:
+        if retry == "y":
+            ask_credentials()
+            use_cred = True
+            ok(f"Listing shares on {ip}:{port} with credentials ...")
+            proc = run(["smbclient", "-L", f"//{ip}", "--port", port, "-A", AUTH_FILE, "-g"],
+                       check=False)
+            if proc.returncode == 0:
+                shares = parse_shares(proc.stdout)
+            else:
+                # Keep the credentials: a direct share name may still mount
+                # with them even when the enumeration stays refused.
+                err("Listing still refused with these credentials.")
+                print(proc.stderr.strip() or proc.stdout.strip())
+    if not shares:
         warn("No share advertised. If you know a share name (hidden shares like "
              "C$ are not listed), type it at the next prompt.")
 

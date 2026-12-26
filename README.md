@@ -45,7 +45,7 @@ sudo python3 smboing.py <target_ip> [port=445]
 Navigation: a numbered menu lets you enter a folder, select/deselect files, or whole folders with `c<N>` (e.g. `c3`; marked with `*`), `s` to confirm and copy, `0` to go up, `q` to cancel). Copies keep the folder layout under `~/smb-loot/<ip>_<share>/`; symlinks inside copied folders are skipped. Each folder shows its total size (measured with a short time limit, shown as `>X` if cut off).
 
 **Useful automatic behaviors:**
-- **Real share listing**: anonymous listing first (like the iSCSI discovery, no account needed); if refused, the tool offers to enter a username/domain/password (masked input) and retries.
+- **Real share listing**: anonymous listing first (like the iSCSI discovery, no account needed); if the server refuses or resets the anonymous session, the tool offers to enter a username/domain/password (masked input) and retries. If the listing still fails, a share name can be typed directly at the next prompt (the credentials are kept and reused for the mount).
 - **Guest-mount refusal fallback**: an anonymous listing that works does not guarantee a guest *mount* (server-side `restrict anonymous`); if the mount is refused as guest, the tool offers to enter credentials and retries.
 - **Hidden shares**: the share prompt accepts a name typed directly (e.g. `C$`), since hidden shares are never advertised in the listing — with a reminder that they usually need an account.
 - **Protocol fallback**: modern kernels refuse SMB1 by default; if the mount fails for a reason that is not a bad share name or bad credentials, the tool retries with SMB3.0, then SMB2.1, then SMB2.0, then SMB1 — with an explicit warning when SMB1 was the only one that worked.

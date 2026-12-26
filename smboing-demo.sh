@@ -38,7 +38,7 @@ wait_port() {
     # the throwaway server can take a few seconds to bind; never record
     # against a half-started server
     for _ in $(seq 1 60); do
-        ss -ltn 2>/dev/null | grep -q "127.0.0.1:$PORT" && return 0
+        port_open && return 0
         sleep 0.5
     done
     return 1
@@ -63,10 +63,16 @@ head -c 9000  /dev/urandom | base64 > "$SHARE/captures/capture-3.txt"
 head -c 40000 /dev/urandom | base64 > "$SHARE/videos/clip-a.txt"
 head -c 9000  /dev/urandom | base64 > "$SHARE/videos/clip-b.txt"
 
+port_open() {
+    # TCP probe, immune to any ss output format: is something serving?
+    timeout 1 bash -c "echo > /dev/tcp/127.0.0.1/$PORT" 2>/dev/null
+}
+
 start_server() {
     # unprivileged, detached from any terminal: proven-stable context,
     # and least privilege for a throwaway target. sudo from root asks
     # for no password; runuser's PAM path was refused on this machine.
+    rm -f "$LOG"   # a stale log from another context can refuse the redirect (protected_regular on /tmp)
     setsid sudo -u london -- "$VENV_SMB" -ip 127.0.0.1 -port "$PORT" \
         -smb2support demo "$SHARE" > "$LOG" 2>&1 < /dev/null &
     SERVER_PID=$!
@@ -74,7 +80,7 @@ start_server() {
 
 # a server may already be listening (e.g. started outside the script,
 # unprivileged): reuse it rather than fight for the port
-if ss -ltn 2>/dev/null | grep -q "127.0.0.1:$PORT"; then
+if port_open; then
     echo "--- a demo server is already listening on $PORT, reusing it"
     SERVER_PID="(external)"
 else
@@ -100,7 +106,7 @@ echo "--- demo_scan.ansi recorded (SMB confirmed)"
 # the server must still be serving before the full flow: it has no
 # reason to stop, but a throwaway that died mid-way would waste the
 # recording - restart it rather than record garbage
-if ! ss -ltn 2>/dev/null | grep -q "127.0.0.1:$PORT"; then
+if ! port_open; then
     echo "--- demo server stopped listening, restarting it before the browse ..." >&2
     cat "$LOG" >&2
     start_server

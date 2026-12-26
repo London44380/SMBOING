@@ -203,8 +203,10 @@ def choose_share(shares: list[tuple[str, str, str]]) -> str:
         print(paint("Choose a share:", 40))
         for i, (name, typ, comment) in enumerate(shares, 1):
             print(f"  {i}. [{typ}] {name}" + (f"  ({comment})" if comment else ""))
+    else:
+        print(paint("No share advertised - type a name:", 40))
     while True:
-        choice = input(paint("Share number or name (q to quit) > ", 34)).strip()
+        choice = input(paint("> ", 34)).strip()
         if choice.lower() == "q":
             sys.exit(0)
         if not choice:
@@ -253,7 +255,7 @@ def mount_readonly(ip: str, share: str, port: str, use_cred: bool) -> tuple[Path
     mountpoint = Path(f"/mnt/smboing-{int(time.time())}")
     mountpoint.mkdir(parents=True, exist_ok=True)
 
-    attempts = ["", "vers=3.0,", "vers=2.1,", "vers=1.0,"]
+    attempts = ["", "vers=3.0,", "vers=2.1,", "vers=2.0,", "vers=1.0,"]
     last_stderr = ""
     for prefix in attempts:
         options = f"{prefix}ro,nodev,nosuid,noexec,port={port},iocharset=utf8,"

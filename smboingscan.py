@@ -11,7 +11,7 @@ shares anonymously.
 No mount, no file read: this tool ONLY detects / lists the advertised
 shares. To go further (read-only mount, file retrieval), use smboing.py.
 
-Dependencies: none (Python 3.8+, standard library); requires the samba
+Dependencies: none (Python 3.10+, standard library); requires the samba
 client tools (smbclient). No root needed: smbclient runs as a normal
 user, unlike the iSCSI equivalent.
 

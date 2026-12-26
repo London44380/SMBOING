@@ -30,6 +30,8 @@ Does not mount anything or read any file.
 python3 smboingscan.py <target_ip> [port=445]
 ```
 
+Exit codes, for scripting: `0` SMB confirmed (listing or any SMB-level NT_STATUS answer), `1` port closed or unreachable, `2` port open but nothing speaks SMB behind it. Ports other than 445 work too (e.g. 139 for SMB over NetBIOS).
+
 ### `smboing.py` — full exploration and retrieval
 
 Anonymous listing → credentials fallback if refused (masked input) → choice of a share → mounting it **read-only** → interactive file browsing → copying the chosen files to `~/smb-loot/<ip>_<share>/`. Cleans up the mount at the end (umount), even on error.
@@ -69,14 +71,14 @@ sudo apt install smbclient cifs-utils   # Debian/Ubuntu
 
 ## Why `sudo`?
 
-`smboing.py` needs root to mount a CIFS filesystem. `smboingscan.py` does not: smbclient works as a normal user, so it refuses nothing and only probes. Both tools check their requirements at startup.
+`smboing.py` needs root to mount a CIFS filesystem. `smboingscan.py` does not: smbclient works as a normal user, so the scan needs no privileges and only probes. Both tools check their requirements at startup.
 
 ## Security and best practices
 
 - Mounting is always **read-only** and hardened (`-o ro,nodev,nosuid,noexec`) — no write is ever possible on the tested share, and device nodes on it are unusable.
 - The share's filesystem is untrusted content: a symlink on it that resolves outside the mountpoint is detected and refused, both when entering it as a folder and when selecting it as a file — so a malicious share can't use one to make the tool read or copy files from your own machine instead of the share's. When copying, only regular files are read: FIFOs, sockets and device nodes found on the share are skipped (a device node would otherwise read one of *your* local devices).
 - The mount is systematically unmounted at the end, including on error or interruption (`Ctrl+C`).
-- Credentials are never passed on a command line: they are written to two root-only temp files (`0600`, one `smbclient -A` format, one `mount.cifs` cred= format), used for the session, and deleted at exit and by the signal handlers. Unlike the iSCSI CHAP equivalent, nothing is ever visible to another local account running `ps`.
+- Credentials are never passed on a command line: they are written to two root-only temp files (`0600`, one `smbclient -A` format, one `mount.cifs` cred= format), used for the session, and deleted at exit and by the signal handlers — nothing is ever visible to another local account running `ps`.
 - Terminal colors are automatically disabled if the output isn't a terminal, or if the `NO_COLOR` environment variable is set.
 - Always test `smboingscan.py` before `smboing.py` to confirm a real SMB service responds, before attempting a full mount.
 

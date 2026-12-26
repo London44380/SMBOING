@@ -7,7 +7,7 @@ READ-ONLY, lets you browse its files with an interactive selector,
 and copies whatever you pick to a local folder ("loot").
 The mount is cleaned up at the end (umount), even on error.
 
-Dependencies: none (Python 3.8+, standard library only); requires the
+Dependencies: none (Python 3.10+, standard library only); requires the
 samba client tools (smbclient), cifs-utils (mount.cifs), mount, umount.
 
 Only use this on hosts you own or are explicitly authorized to test.

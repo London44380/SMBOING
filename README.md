@@ -10,6 +10,8 @@
 |____/|_|  |_|____/ \___/___|_| \_|\____|
 ```
 
+![Demo: detection, then list/mount/browse/retrieve on a local-only throwaway target with fictitious files](docs/demo.gif)
+
 ## ⚠️ Warning
 
 **Only use these tools on hosts you own or are explicitly authorized to test.** Connecting to an SMB server belonging to a third party without authorization is illegal in most jurisdictions. The authors are not responsible for unauthorized use.

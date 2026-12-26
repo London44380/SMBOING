@@ -1,0 +1,55 @@
+[38;5;22m [38;5;22m_[38;5;22m_[38;5;28m_[38;5;28m_[38;5;28m [38;5;28m [38;5;28m_[38;5;28m_[38;5;34m [38;5;34m [38;5;34m_[38;5;34m_[38;5;34m [38;5;34m_[38;5;40m_[38;5;40m_[38;5;40m_[38;5;40m [38;5;40m [38;5;40m [38;5;46m_[38;5;46m_[38;5;46m_[38;5;46m [38;5;46m_[38;5;46m_[38;5;70m_[38;5;70m [38;5;70m_[38;5;70m [38;5;70m [38;5;70m [38;5;76m_[38;5;76m [38;5;76m [38;5;76m_[38;5;76m_[38;5;76m_[38;5;82m_[0m
+[38;5;22m/[38;5;22m [38;5;22m_[38;5;28m_[38;5;28m_[38;5;28m|[38;5;28m|[38;5;28m [38;5;28m [38;5;34m\[38;5;34m/[38;5;34m [38;5;34m [38;5;34m|[38;5;34m [38;5;40m_[38;5;40m_[38;5;40m [38;5;40m)[38;5;40m [38;5;40m/[38;5;46m [38;5;46m_[38;5;46m [38;5;46m\[38;5;46m\[38;5;46m_[38;5;70m [38;5;70m_[38;5;70m|[38;5;70m [38;5;70m\[38;5;70m [38;5;76m|[38;5;76m [38;5;76m|[38;5;76m/[38;5;76m [38;5;76m_[38;5;82m_[38;5;82m_[38;5;82m|[0m
+[38;5;22m\[38;5;22m_[38;5;22m_[38;5;28m_[38;5;28m [38;5;28m\[38;5;28m|[38;5;28m [38;5;28m|[38;5;34m\[38;5;34m/[38;5;34m|[38;5;34m [38;5;34m|[38;5;34m [38;5;40m [38;5;40m_[38;5;40m [38;5;40m\[38;5;40m|[38;5;40m [38;5;46m|[38;5;46m [38;5;46m|[38;5;46m [38;5;46m|[38;5;46m|[38;5;70m [38;5;70m|[38;5;70m|[38;5;70m [38;5;70m [38;5;70m\[38;5;76m|[38;5;76m [38;5;76m|[38;5;76m [38;5;76m|[38;5;76m [38;5;82m [38;5;82m_[0m
+[38;5;22m [38;5;22m_[38;5;22m_[38;5;28m_[38;5;28m)[38;5;28m [38;5;28m|[38;5;28m [38;5;28m|[38;5;34m [38;5;34m [38;5;34m|[38;5;34m [38;5;34m|[38;5;34m [38;5;40m|[38;5;40m_[38;5;40m)[38;5;40m [38;5;40m|[38;5;40m [38;5;46m|[38;5;46m_[38;5;46m|[38;5;46m [38;5;46m|[38;5;46m [38;5;70m|[38;5;70m|[38;5;70m [38;5;70m|[38;5;70m\[38;5;70m [38;5;76m [38;5;76m|[38;5;76m [38;5;76m|[38;5;76m_[38;5;76m|[38;5;82m [38;5;82m|[0m
+[38;5;22m|[38;5;22m_[38;5;22m_[38;5;28m_[38;5;28m_[38;5;28m/[38;5;28m|[38;5;28m_[38;5;28m|[38;5;34m [38;5;34m [38;5;34m|[38;5;34m_[38;5;34m|[38;5;34m_[38;5;40m_[38;5;40m_[38;5;40m_[38;5;40m/[38;5;40m [38;5;40m\[38;5;46m_[38;5;46m_[38;5;46m_[38;5;46m/[38;5;46m_[38;5;46m_[38;5;70m_[38;5;70m|[38;5;70m_[38;5;70m|[38;5;70m [38;5;70m\[38;5;76m_[38;5;76m|[38;5;76m\[38;5;76m_[38;5;76m_[38;5;76m_[38;5;82m_[38;5;82m|[0m
+[38;5;82m  SMB share explorer - v1.0.0
+[0m
+[38;5;34m[+] Listing shares on 127.0.0.1:1445 (anonymous) ...[0m
+    - [Disk] IPC$
+    - [Disk] DEMO
+[38;5;40mChoose a share:[0m
+  1. [Disk] IPC$
+  2. [Disk] DEMO
+[38;5;34m> [0m[38;5;34m[+] Mounting //127.0.0.1/DEMO read-only on /mnt/smboing-1798271453 ...[0m
+[38;5;160m[x] Mount failed: mount error(5): Input/output error
+Refer to the mount.cifs(8) manual page (e.g. man mount.cifs) and kernel log messages (dmesg)[0m
+[38;5;142m[!] The cifs filesystem may be missing: check that the kernel cifs module and cifs-utils are installed.[0m
+[38;5;142m[!] Retrying with an older protocol version (3.0) ...[0m
+[38;5;34m[+] Mounting //127.0.0.1/DEMO read-only on /mnt/smboing-1798271453 ...[0m
+[38;5;160m[x] Mount failed: mount error(5): Input/output error
+Refer to the mount.cifs(8) manual page (e.g. man mount.cifs) and kernel log messages (dmesg)[0m
+[38;5;142m[!] The cifs filesystem may be missing: check that the kernel cifs module and cifs-utils are installed.[0m
+[38;5;142m[!] Retrying with an older protocol version (2.1) ...[0m
+[38;5;34m[+] Mounting //127.0.0.1/DEMO read-only on /mnt/smboing-1798271453 ...[0m
+[38;5;160m[x] Mount failed: mount error(5): Input/output error
+Refer to the mount.cifs(8) manual page (e.g. man mount.cifs) and kernel log messages (dmesg)[0m
+[38;5;142m[!] The cifs filesystem may be missing: check that the kernel cifs module and cifs-utils are installed.[0m
+[38;5;142m[!] Retrying with an older protocol version (2.0) ...[0m
+[38;5;34m[+] Mounting //127.0.0.1/DEMO read-only on /mnt/smboing-1798271453 ...[0m
+[38;5;40m
+Current folder: /mnt/smboing-1798271453[0m
+  (selected so far: 0)
+  1. [DIR] captures  (23.7K)
+  2. [DIR] videos  (64.6K)
+  3. [file] audit-report.txt  (57B)
+  4. [file] server-notes.txt  (37B)
+  c<N>. Select/deselect FOLDER N to copy it entirely (e.g. c3)
+  0. .. (go up)
+  s. Finish selection and copy
+  q. Quit without copying
+[38;5;34m> [0m[38;5;34m[+] Selected folder: captures (23.7K)[0m
+[38;5;40m
+Current folder: /mnt/smboing-1798271453[0m
+  (selected so far: 1)
+ *1. [DIR] captures  (23.7K)
+  2. [DIR] videos  (64.6K)
+  3. [file] audit-report.txt  (57B)
+  4. [file] server-notes.txt  (37B)
+  c<N>. Select/deselect FOLDER N to copy it entirely (e.g. c3)
+  0. .. (go up)
+  s. Finish selection and copy
+  q. Quit without copying
+[38;5;34m> [0m[38;5;34m[+] Copied folder: /mnt/smboing-1798271453/captures -> /root/smb-loot/127.0.0.1_DEMO/captures (3 files)[0m
+[38;5;34m[+] Done. Files in: /root/smb-loot/127.0.0.1_DEMO[0m
+[38;5;34m[+] Cleaning up ...[0m

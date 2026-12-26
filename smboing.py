@@ -235,6 +235,10 @@ def explain_mount_failure(stderr: str) -> None:
         ("ACCESS_DENIED", "Access refused: wrong credentials, or the share is not "
                           "open to this account/guest."),
         ("LOGON_FAILURE", "Wrong username or password for this share."),
+        ("abruptly closed", "The server closed the SMB negotiation: it probably "
+                            "speaks only an older protocol version (or requires a "
+                            "specific dialect). Retrying older versions is the "
+                            "right move."),
         ("Host is down", "The server did not answer SMB on this address/port "
                          "(wrong IP, port, or service stopped)."),
         ("Operation not supported", "Protocol negotiation failed: the server may "

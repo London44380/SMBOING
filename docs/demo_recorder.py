@@ -29,7 +29,7 @@ def feed_sequence(mode):
     # share choice: 2 = DEMO (1 = IPC$); then select folder captures,
     # then finish and copy
     return [
-        ("Share number or name", "2\n"),
+        ("Choose a share", "2\n"),
         ("Current folder:", "c1\n"),
         ("Selected folder", "s\n"),
     ]
@@ -66,7 +66,9 @@ def main():
     out = bytearray()
     buf = b""
     step = 0
-    deadline = time.monotonic() + 240
+    # the mount fallback chain can take up to 5 attempts x 90s when the
+    # throwaway server only speaks an old dialect
+    deadline = time.monotonic() + 600
     while True:
         if time.monotonic() > deadline:
             os.kill(pid, 9)

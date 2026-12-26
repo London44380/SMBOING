@@ -63,13 +63,29 @@ head -c 9000  /dev/urandom | base64 > "$SHARE/captures/capture-3.txt"
 head -c 40000 /dev/urandom | base64 > "$SHARE/videos/clip-a.txt"
 head -c 9000  /dev/urandom | base64 > "$SHARE/videos/clip-b.txt"
 
-start_server
-if ! wait_port; then
-    echo "ERROR: demo server never started listening:" >&2
-    cat "$LOG" >&2
-    exit 1
+start_server() {
+    # unprivileged, detached from any terminal: proven-stable context,
+    # and least privilege for a throwaway target. sudo from root asks
+    # for no password; runuser's PAM path was refused on this machine.
+    setsid sudo -u london -- "$VENV_SMB" -ip 127.0.0.1 -port "$PORT" \
+        -smb2support demo "$SHARE" > "$LOG" 2>&1 < /dev/null &
+    SERVER_PID=$!
+}
+
+# a server may already be listening (e.g. started outside the script,
+# unprivileged): reuse it rather than fight for the port
+if ss -ltn 2>/dev/null | grep -q "127.0.0.1:$PORT"; then
+    echo "--- a demo server is already listening on $PORT, reusing it"
+    SERVER_PID="(external)"
+else
+    start_server
+    if ! wait_port; then
+        echo "ERROR: demo server never started listening:" >&2
+        cat "$LOG" >&2
+        exit 1
+    fi
 fi
-echo "--- demo server up (unprivileged, pid $SERVER_PID), recording real runs ..."
+echo "--- recording real runs ..."
 
 # 1) detection (real run of smboingscan.py)
 python3 "$DOCS/demo_recorder.py" scan "$REPO" 127.0.0.1 "$PORT" > "$DOCS/demo_scan.ansi"

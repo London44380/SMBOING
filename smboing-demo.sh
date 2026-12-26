@@ -3,7 +3,7 @@
 # local-only (127.0.0.1) throwaway SMB share with fully fictitious
 # files, set up and torn down by this script - never a real external
 # host. The SMB server is a throwaway impacket smbserver bound to
-# 127.0.0.1 only.
+# 127.0.0.1 only, run UNPRIVILEGED (it needs no root to serve).
 #
 # Run with sudo (smboing.py mounts with mount.cifs, which needs root):
 #   sudo bash ~/SMBOING/smboing-demo.sh
@@ -16,14 +16,12 @@ REPO=/home/london/SMBOING
 DOCS="$REPO/docs"
 VENV_SMB=/home/london/.venvs/smboing-demo/bin/smbserver.py
 SHARE=/tmp/smboing-demo-share
+LOG=/tmp/smboing-demo-server.log
 PORT=1445
 
 SERVER_PID=""
 cleanup() {
-    if [ -n "$SERVER_PID" ]; then
-        kill "$SERVER_PID" 2>/dev/null || true
-        wait "$SERVER_PID" 2>/dev/null || true
-    fi
+    pkill -f "smbserver.py.*smboing-demo-share" 2>/dev/null || true
     rm -rf "$SHARE"
     rm -rf /root/smb-loot/127.0.0.1_DEMO
 }
@@ -36,6 +34,24 @@ trap cleanup EXIT
 pkill -f "smbserver.py.*smboing-demo-share" 2>/dev/null || true
 sleep 0.5
 
+wait_port() {
+    # the throwaway server can take a few seconds to bind; never record
+    # against a half-started server
+    for _ in $(seq 1 60); do
+        ss -ltn 2>/dev/null | grep -q "127.0.0.1:$PORT" && return 0
+        sleep 0.5
+    done
+    return 1
+}
+
+start_server() {
+    # unprivileged, detached from any terminal: proven-stable context,
+    # and least privilege for a throwaway target
+    setsid runuser -u london -- "$VENV_SMB" -ip 127.0.0.1 -port "$PORT" \
+        -smb2support demo "$SHARE" > "$LOG" 2>&1 < /dev/null &
+    SERVER_PID=$!
+}
+
 # throwaway share with fictitious files
 rm -rf "$SHARE"
 mkdir -p "$SHARE/captures" "$SHARE/videos"
@@ -47,19 +63,46 @@ head -c 9000  /dev/urandom | base64 > "$SHARE/captures/capture-3.txt"
 head -c 40000 /dev/urandom | base64 > "$SHARE/videos/clip-a.txt"
 head -c 9000  /dev/urandom | base64 > "$SHARE/videos/clip-b.txt"
 
-# throwaway SMB server, bound to loopback only, SMB2 enabled
-"$VENV_SMB" -ip 127.0.0.1 -port "$PORT" -smb2support demo "$SHARE" \
-    > /tmp/smboing-demo-server.log 2>&1 &
-SERVER_PID=$!
-sleep 1
-echo "--- demo server up (pid $SERVER_PID), recording real runs ..."
+start_server
+if ! wait_port; then
+    echo "ERROR: demo server never started listening:" >&2
+    cat "$LOG" >&2
+    exit 1
+fi
+echo "--- demo server up (unprivileged, pid $SERVER_PID), recording real runs ..."
 
 # 1) detection (real run of smboingscan.py)
-python3 "$DOCS/demo_recorder.py" scan  "$REPO" 127.0.0.1 "$PORT" > "$DOCS/demo_scan.ansi"
-echo "--- demo_scan.ansi recorded"
+python3 "$DOCS/demo_recorder.py" scan "$REPO" 127.0.0.1 "$PORT" > "$DOCS/demo_scan.ansi"
+if ! grep -aq "SMB CONFIRMED" "$DOCS/demo_scan.ansi"; then
+    echo "ERROR: the scan recording did NOT confirm SMB - refusing to use it:" >&2
+    cat "$DOCS/demo_scan.ansi" >&2
+    cat "$LOG" >&2
+    exit 1
+fi
+echo "--- demo_scan.ansi recorded (SMB confirmed)"
+
+# the server must still be serving before the full flow: it has no
+# reason to stop, but a throwaway that died mid-way would waste the
+# recording - restart it rather than record garbage
+if ! ss -ltn 2>/dev/null | grep -q "127.0.0.1:$PORT"; then
+    echo "--- demo server stopped listening, restarting it before the browse ..." >&2
+    cat "$LOG" >&2
+    start_server
+    if ! wait_port; then
+        echo "ERROR: demo server would not restart:" >&2
+        cat "$LOG" >&2
+        exit 1
+    fi
+fi
 
 # 2) full flow (real run of smboing.py: listing -> mount ro -> browse -> copy -> cleanup)
 python3 "$DOCS/demo_recorder.py" browse "$REPO" 127.0.0.1 "$PORT" > "$DOCS/demo_browse.ansi"
-echo "--- demo_browse.ansi recorded"
+if ! grep -aq "Done. Files in:" "$DOCS/demo_browse.ansi"; then
+    echo "ERROR: the browse recording did not reach the copy step:" >&2
+    cat "$DOCS/demo_browse.ansi" >&2
+    cat "$LOG" >&2
+    exit 1
+fi
+echo "--- demo_browse.ansi recorded (files copied)"
 
 echo "OK. Generate the gif with: python3 $DOCS/make_demo.py"

@@ -132,11 +132,12 @@ def write_auth_files(username: str, password: str, domain: str) -> None:
 
 def parse_shares(output: str) -> list[tuple[str, str, str]]:
     """Parses `smbclient -L -g` output: one share per line as
-    Type|Name|Comment. Only Disk shares are mountable; IPC and Printer
-    entries are kept so the listing shows what the host advertises."""
+    Type|Name|Comment (a comment containing a '|' stays whole). Only
+    Disk shares are mountable; IPC and Printer entries are kept so the
+    listing shows what the host advertises."""
     shares = []
     for line in output.splitlines():
-        parts = line.split("|")
+        parts = line.split("|", 2)
         if len(parts) >= 2 and parts[0] in ("Disk", "IPC", "Printer"):
             name = parts[1]
             comment = parts[2].strip() if len(parts) > 2 else ""
@@ -238,7 +239,7 @@ def explain_mount_failure(stderr: str) -> None:
              "module and cifs-utils are installed.")
 
 
-def mount_readonly(ip: str, share: str, port: str, use_cred: bool) -> tuple[Path | None, str]:
+def mount_readonly(ip: str, share: str, port: str, use_cred: bool) -> tuple[Path | None, str, str]:
     """Mounts //ip/share read-only and hardened. Modern kernels refuse
     SMB1 by default, so if the first attempt fails for a reason that is
     not a bad share name or bad credentials, older protocol versions are
@@ -248,14 +249,18 @@ def mount_readonly(ip: str, share: str, port: str, use_cred: bool) -> tuple[Path
     mountpoint.mkdir(parents=True, exist_ok=True)
 
     attempts = ["", "vers=3.0,", "vers=2.1,", "vers=1.0,"]
+    last_stderr = ""
     for prefix in attempts:
         options = f"{prefix}ro,nodev,nosuid,noexec,port={port},iocharset=utf8,"
         options += f"cred={CRED_FILE}" if use_cred else "guest"
         ok(f"Mounting //{ip}/{share} read-only on {mountpoint} ...")
+        # a WAN host with packet loss can take much longer than the
+        # default 30s to answer (or not answer) the TCP negotiation
         proc = run(["mount", "-t", "cifs", f"//{ip}/{share}", str(mountpoint),
-                    "-o", options.rstrip(",")], check=False)
+                    "-o", options.rstrip(",")], check=False, timeout=90.0)
         if proc.returncode == 0:
-            return mountpoint, (prefix or "default SMB version")
+            return mountpoint, (prefix or "default SMB version"), ""
+        last_stderr = proc.stderr
         err(f"Mount failed: {proc.stderr.strip()}")
         explain_mount_failure(proc.stderr)
         stop_words = ("BAD_NETWORK_NAME", "ACCESS_DENIED", "LOGON_FAILURE",
@@ -269,7 +274,7 @@ def mount_readonly(ip: str, share: str, port: str, use_cred: bool) -> tuple[Path
         mountpoint.rmdir()
     except OSError:
         pass
-    return None, ""
+    return None, "", last_stderr
 
 
 def install_signal_cleanup(mountpoint) -> None:
@@ -538,7 +543,16 @@ def main() -> None:
             ask_credentials()
             use_cred = True
 
-    mountpoint, vers_used = mount_readonly(ip, share, port, use_cred)
+    mountpoint, vers_used, mount_err = mount_readonly(ip, share, port, use_cred)
+    if mountpoint is None and not use_cred and any(
+            word in mount_err for word in ("Permission denied", "ACCESS_DENIED",
+                                           "EACCES", "LOGON_FAILURE")):
+        warn("The mount was refused as guest: an anonymous listing doesn't "
+             "guarantee a guest mount (server-side 'restrict anonymous').")
+        if input(paint("Enter SMB credentials and retry? (y/n) ", 142)).strip().lower() == "y":
+            ask_credentials()
+            use_cred = True
+            mountpoint, vers_used, mount_err = mount_readonly(ip, share, port, use_cred)
     if mountpoint is None:
         cleanup_auth_files()
         sys.exit(1)

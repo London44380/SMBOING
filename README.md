@@ -42,6 +42,7 @@ Navigation: a numbered menu lets you enter a folder, select/deselect files, or w
 
 **Useful automatic behaviors:**
 - **Real share listing**: anonymous listing first (like the iSCSI discovery, no account needed); if refused, the tool offers to enter a username/domain/password (masked input) and retries.
+- **Guest-mount refusal fallback**: an anonymous listing that works does not guarantee a guest *mount* (server-side `restrict anonymous`); if the mount is refused as guest, the tool offers to enter credentials and retries.
 - **Hidden shares**: the share prompt accepts a name typed directly (e.g. `C$`), since hidden shares are never advertised in the listing — with a reminder that they usually need an account.
 - **Protocol fallback**: modern kernels refuse SMB1 by default; if the mount fails for a reason that is not a bad share name or bad credentials, the tool retries with SMB3.0, then SMB2.1, then SMB1 — with an explicit warning when SMB1 was the only one that worked.
 - **Mount diagnostics**: each failed attempt explains WHY (wrong credentials, non-existent share, service down, protocol version, missing cifs support) instead of only the raw mount error.

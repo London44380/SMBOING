@@ -105,10 +105,10 @@ def smb_list(ip: str, port: str) -> subprocess.CompletedProcess:
 
 def parse_shares(output: str) -> list[tuple[str, str, str]]:
     """Parses `smbclient -L -g` output: one share per line as
-    Type|Name|Comment."""
+    Type|Name|Comment (a comment containing a '|' stays whole)."""
     shares = []
     for line in output.splitlines():
-        parts = line.split("|")
+        parts = line.split("|", 2)
         if len(parts) >= 2 and parts[0] in ("Disk", "IPC", "Printer"):
             name = parts[1]
             comment = parts[2].strip() if len(parts) > 2 else ""

@@ -77,8 +77,10 @@ def err(msg: str) -> None:
 # ------------------------------------------------------------------ helpers
 def run(cmd: list[str], check: bool = True, timeout: float = 30.0) -> subprocess.CompletedProcess:
     try:
+        # errors="replace": a server configured with a non-UTF8 charset
+        # must not crash the tool over a share comment
         return subprocess.run(cmd, capture_output=True, text=True, check=check,
-                              timeout=timeout)
+                              errors="replace", timeout=timeout)
     except subprocess.TimeoutExpired:
         return subprocess.CompletedProcess(cmd, 1, "", "timed out")
 
@@ -146,7 +148,10 @@ def parse_shares(output: str) -> list[tuple[str, str, str]]:
 
 
 def denied(output: str) -> bool:
-    return "NT_STATUS_ACCESS_DENIED" in output or "NT_STATUS_LOGON_FAILURE" in output
+    return any(s in output for s in (
+        "NT_STATUS_ACCESS_DENIED", "NT_STATUS_LOGON_FAILURE",
+        "NT_STATUS_ACCOUNT_LOCKED_OUT", "NT_STATUS_ACCOUNT_DISABLED",
+        "NT_STATUS_PASSWORD_EXPIRED", "NT_STATUS_PASSWORD_MUST_CHANGE"))
 
 
 # Transport-level failures (peer closed/refused, timeout): no SMB dialogue
@@ -263,6 +268,10 @@ def mount_readonly(ip: str, share: str, port: str, use_cred: bool) -> tuple[Path
         last_stderr = proc.stderr
         err(f"Mount failed: {proc.stderr.strip()}")
         explain_mount_failure(proc.stderr)
+        if proc.stderr == "timed out":
+            warn("The server did not answer in 90s: unreachable host - not retrying "
+                 "other protocol versions, they cannot help.")
+            break
         stop_words = ("BAD_NETWORK_NAME", "ACCESS_DENIED", "LOGON_FAILURE",
                       "Permission denied")
         if any(word in proc.stderr for word in stop_words):
@@ -504,6 +513,9 @@ def main() -> None:
 
     ip = sys.argv[1]
     port = sys.argv[2] if len(sys.argv) > 2 else "445"
+    if not port.isdigit():
+        err("Port must be numeric.")
+        sys.exit(1)
 
     require_root()
     require_tools()
@@ -522,7 +534,7 @@ def main() -> None:
                    check=False)
         if proc.returncode != 0:
             err("Listing still refused with these credentials.")
-            print(proc.stderr.strip())
+            print(proc.stderr.strip() or proc.stdout.strip())
             cleanup_auth_files()
             sys.exit(1)
         shares = parse_shares(proc.stdout)

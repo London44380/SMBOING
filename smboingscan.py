@@ -76,8 +76,10 @@ def err(msg: str) -> None:
 
 def run(cmd: list[str], check: bool = True, timeout: float = 20.0) -> subprocess.CompletedProcess:
     try:
+        # errors="replace": a server configured with a non-UTF8 charset
+        # must not crash the tool over a share comment
         return subprocess.run(cmd, capture_output=True, text=True, check=check,
-                              timeout=timeout)
+                              errors="replace", timeout=timeout)
     except subprocess.TimeoutExpired:
         return subprocess.CompletedProcess(cmd, 1, "", "timed out")
 
@@ -143,6 +145,9 @@ def main() -> None:
 
     ip = sys.argv[1]
     port = sys.argv[2] if len(sys.argv) > 2 else "445"
+    if not port.isdigit():
+        err("Port must be numeric.")
+        sys.exit(1)
 
     require_tools()
 

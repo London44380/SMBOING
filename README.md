@@ -55,6 +55,8 @@ Navigation: a numbered menu lets you enter a folder, select/deselect files, or w
 
 ```bash
 git clone https://forgejo.london.li/London088/SMBOING.git
+# or, from the GitHub mirror:
+git clone https://github.com/London44380/SMBOING.git
 cd SMBOING
 chmod +x smboing.py smboingscan.py
 ```
